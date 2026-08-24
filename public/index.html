@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pojok Apps - Professional Downloader</title>
+    
+    <!-- TAMBAHAN FAVICON -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #0f0f13; color: #ffffff; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background-color: #1a1a24; padding: 35px; border-radius: 20px; width: 100%; max-width: 480px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); border-top: 5px solid #00f2fe; transition: 0.3s; }
+        
+        h2 { margin-bottom: 5px; background: linear-gradient(90deg, #4facfe, #00f2fe, #ff4785); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p.subtitle { color: #888; font-size: 13px; margin-bottom: 25px; }
+
+        input[type="text"] { width: 100%; padding: 16px; border-radius: 10px; border: 1px solid #333; background-color: #252530; color: white; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s;}
+        input[type="text"]:focus { border-color: #00f2fe; background-color: #2a2a36;}
+        
+        select { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #333; background-color: #252530; color: white; font-size: 14px; margin-bottom: 15px; outline: none; cursor: pointer; }
+
+        .btn-action { width: 100%; padding: 16px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.3s; color: white; background: linear-gradient(90deg, #4facfe, #00f2fe); margin-bottom: 10px; text-transform: uppercase;}
+        .btn-action:hover { opacity: 0.8; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 242, 254, 0.4);}
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none;}
+        
+        .btn-batal { background: #333; color: #ccc; }
+        .btn-download { display: inline-block; margin-top: 15px; padding: 16px 25px; background-color: #00d26a; color: white; text-decoration: none; font-weight: bold; border-radius: 10px; transition: 0.3s; width: 100%; }
+        .btn-download:hover { background-color: #00b359; }
+        
+        #statusMessage { margin-top: 15px; font-size: 14px; color: #aaaaaa; }
+        .hidden { display: none; }
+
+        .video-info { text-align: left; background: #252530; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #333;}
+        .video-info img { width: 100%; border-radius: 8px; margin-bottom: 10px; }
+        .video-info strong { color: #00f2fe; font-size: 14px; display: block; margin-bottom: 5px; }
+        
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: bold; margin-bottom: 10px; }
+        .badge-yt { background: #ff0000; color: white; }
+        .badge-ig { background: #E1306C; color: white; }
+        .badge-tt { background: #00f2fe; color: black; }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="mainCard">
+        <h2>Pojok Apps Downloader</h2>
+        <p class="subtitle">Support: YouTube, Instagram & TikTok</p>
+        
+        <!-- STEP 1: Tempel Link Apapun -->
+        <div id="step1">
+            <input type="text" id="urlInput" placeholder="Tempel link YT, IG, atau TikTok..." autocomplete="off">
+            <button class="btn-action" id="btnCek" onclick="detektifLink()">🔍 CEK LINK OTOMATIS</button>
+        </div>
+
+        <div id="statusMessage" class="hidden">Menganalisis link... ⏳</div>
+
+        <!-- STEP 2 (KHUSUS YOUTUBE) -->
+        <div id="stepYT" class="hidden">
+            <div class="video-info">
+                <span class="badge badge-yt">YOUTUBE DETECTED</span>
+                <img id="ytThumb" src="" alt="Thumbnail">
+                <strong id="ytTitle">Judul Video</strong>
+            </div>
+            <select id="qualitySelect">
+                <option value="1080">🎬 Video Full HD (1080p)</option>
+                <option value="720" selected>🎬 Video HD (720p)</option>
+                <option value="480">🎬 Video Standar (480p)</option>
+                <option value="360">🎬 Video Hemat Kuota (360p)</option>
+                <option value="mp3">🎵 Audio Saja (MP3)</option>
+            </select>
+            <button class="btn-action" id="btnProsesYT" onclick="eksekusiYT()">🚀 PROSES YOUTUBE</button>
+            <button class="btn-action btn-batal" onclick="resetForm()">BATAL</button>
+        </div>
+        
+        <!-- Area Tombol Hasil Akhir -->
+        <div id="resultArea" class="hidden">
+            <a href="#" id="downloadLink" class="btn-download" target="_blank">⬇️ KLIK UNTUK MENGUNDUH</a>
+            <button class="btn-action btn-batal" style="margin-top: 10px;" onclick="resetForm()">Download Lainnya</button>
+        </div>
+    </div>
+
+    <script>
+        const statusMsg = document.getElementById('statusMessage');
+        const card = document.getElementById('mainCard');
+
+        // FUNGSI UTAMA: Deteksi Platform dari URL
+        async function detektifLink() {
+            const urlAsli = document.getElementById('urlInput').value; // Ambil link utuh asli
+            const urlCek = urlAsli.toLowerCase(); // Cuma buat mendeteksi platform
+            
+            if (!urlAsli) { alert('Kolom link masih kosong bosku!'); return; }
+
+            // RESET TAMPILAN
+            document.getElementById('btnCek').disabled = true;
+            statusMsg.innerText = 'Menganalisis platform... ⏳';
+            statusMsg.style.color = '#aaa';
+            statusMsg.classList.remove('hidden');
+
+            if (urlCek.includes('youtube.com') || urlCek.includes('youtu.be')) {
+                card.style.borderTopColor = '#ff0000'; // Warna YT
+                await siapkanYouTube(urlAsli);
+            } 
+            else if (urlCek.includes('instagram.com')) {
+                card.style.borderTopColor = '#E1306C'; // Warna IG
+                await tembakLangsung(urlAsli, 'ig');
+            } 
+            else if (urlCek.includes('tiktok.com')) {
+                card.style.borderTopColor = '#00f2fe'; // Warna TikTok
+                await tembakLangsung(urlAsli, 'tiktok');
+            } 
+            else {
+                alert('Link tidak didukung! Pastikan itu link YouTube, Instagram, atau TikTok.');
+                document.getElementById('btnCek').disabled = false;
+                statusMsg.classList.add('hidden');
+                card.style.borderTopColor = '#00f2fe';
+            }
+        }
+
+        // FUNGSI KHUSUS YT (Tahap Info -> Pilih Kualitas)
+        async function siapkanYouTube(url) {
+            try {
+                const response = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+                const data = await response.json();
+                if (data.error) throw new Error("Link YT tidak valid");
+
+                document.getElementById('ytThumb').src = data.thumbnail_url;
+                document.getElementById('ytTitle').innerText = data.title;
+
+                document.getElementById('step1').classList.add('hidden');
+                statusMsg.classList.add('hidden');
+                document.getElementById('stepYT').classList.remove('hidden');
+            } catch (err) {
+                alert('Gagal mengecek info YouTube. Coba hapus tulisan ?si=... di akhir link.');
+                resetForm();
+            }
+        }
+
+        // FUNGSI EKSEKUSI FINAL YOUTUBE (SUDAH DIUBAH UNTUK HOSTING)
+        async function eksekusiYT() {
+            const url = document.getElementById('urlInput').value;
+            const format = document.getElementById('qualitySelect').value;
+            
+            document.getElementById('btnProsesYT').disabled = true;
+            statusMsg.innerText = `Sedang meracik file dari YouTube...`;
+            statusMsg.classList.remove('hidden');
+            
+            // Hapus localhost, gunakan relative path
+            await fetchDownload(`/download/youtube?url=${encodeURIComponent(url)}&format=${format}`);
+        }
+
+        // FUNGSI TEMBAK LANGSUNG (IG & TIKTOK) (SUDAH DIUBAH UNTUK HOSTING)
+        async function tembakLangsung(url, platform) {
+            document.getElementById('step1').classList.add('hidden');
+            let endpoint = platform === 'ig' ? '/download/ig' : '/download/tiktok';
+            statusMsg.innerText = `Menyedot video dari ${platform.toUpperCase()}... Mohon tunggu.`;
+            
+            // Hapus localhost, gunakan relative path
+            await fetchDownload(`${endpoint}?url=${encodeURIComponent(url)}`);
+        }
+
+        // FUNGSI FETCH KE BACKEND (Pusat Download)
+        async function fetchDownload(apiUrl) {
+            const resultArea = document.getElementById('resultArea');
+            const downloadLink = document.getElementById('downloadLink');
+
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (data.success && data.link_download) {
+                    statusMsg.innerText = `Berhasil! 🎉 File siap.`;
+                    statusMsg.style.color = '#00d26a';
+                    downloadLink.href = data.link_download;
+                    downloadLink.innerText = `⬇️ DOWNLOAD ${data.format.toUpperCase()}`;
+                    
+                    document.getElementById('stepYT').classList.add('hidden');
+                    resultArea.classList.remove('hidden');
+                } else {
+                    throw new Error(data.error || 'Server menolak permintaan.');
+                }
+            } catch (error) {
+                statusMsg.innerText = 'Gagal: ' + error.message;
+                statusMsg.style.color = '#ff4785';
+                setTimeout(resetForm, 3000);
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('stepYT').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            statusMsg.classList.add('hidden');
+            document.getElementById('step1').classList.remove('hidden');
+            document.getElementById('btnCek').disabled = false;
+            document.getElementById('btnProsesYT').disabled = false;
+            document.getElementById('urlInput').value = '';
+            card.style.borderTopColor = '#00f2fe';
+        }
+    </script>
+</body>
+</html>
